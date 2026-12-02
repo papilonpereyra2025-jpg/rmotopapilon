@@ -1,31 +1,60 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Papilon - Admin</title>
-<style>body{font-family:Arial;background:#0A1A2F;color:white;padding:15px} .card{background:white;color:black;padding:14px;margin:10px 0;border-radius:14px;display:flex;justify-content:space-between} .on{color:green;font-weight:900} .off{color:red;font-weight:900} button{padding:12px;width:100%;background:#FFD500;border:none;border-radius:10px;font-weight:900}</style>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Papilon - Tacna</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f4f4;margin:0;padding:20px}
+h1{color:#d32f2f;text-align:center}
+button{background:#d32f2f;color:white;border:none;padding:12px 20px;border-radius:8px;font-size:16px;cursor:pointer;width:100%}
+.card{background:white;padding:15px;border-radius:10px;margin-top:15px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left;font-size:14px}
+img{width:50px;height:50px;border-radius:50%;object-fit:cover}
+#error{color:red;text-align:center;margin-top:10px;font-weight:bold}
+</style>
 </head>
 <body>
-<h2>🛺 PANEL PAPILON - TACNA</h2>
-<p>Choferes conectados en vivo</p>
-<button onclick="cargar()">🔄 ACTUALIZAR AHORA</button>
-<div id="lista">Cargando choferes...</div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<h1>PANEL PAPILON - TACNA</h1>
+<button onclick="cargar()">ACTUALIZAR AHORA</button>
+<div id="error"></div>
+<div class="card">
+<p><b>Total:</b> <span id="total">0</span> | <b>Activos:</b> <span id="activos">0</span> | <b>Suspendidos:</b> <span id="susp">0</span></p>
+<table>
+<thead><tr><th>Foto</th><th>Nombre</th><th>Celular</th><th>Placa</th><th>Estado</th></tr></thead>
+<tbody id="lista"></tbody>
+</table>
+</div>
+
 <script>
-const SUPABASE_URL = 'https://eodpdnhtwyvvejapxtuv.supabase.co';
+const SUPABASE_URL = 'https://eodpdnhtwyvyejapxtuv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ZeKOerqDjXCyC9uYex93iA_ZvpVkY5W';
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
 async function cargar(){
-  const {data, error} = await supabaseClient.from('conductores').select('*').order('en_linea', {ascending:false});
-  if(error){ document.getElementById('lista').innerHTML = 'Error: '+error.message; return; }
-  if(!data || data.length==0){ document.getElementById('lista').innerHTML = 'No hay choferes todavía'; return; }
-  document.getElementById('lista').innerHTML = data.map(c=>{
-    const enLinea = c.en_linea ? '<span class="on">🟢 EN LINEA - TRABAJANDO</span>' : '<span class="off">🔴 OFFLINE - NO TRABAJA</span>';
-    const fecha = c.ultima_actividad ? new Date(c.ultima_actividad).toLocaleString('es-PE') : 'Sin registro';
-    return `<div class="card"><div><b>${c.nombre || 'Chofer sin nombre'}</b><br><small>${c.telefono || ''} - ${c.placa || ''}</small><br><small>Ultima vez: ${fecha}</small></div><div>${enLinea}</div></div>`
-  }).join('');
+  document.getElementById('error').innerText = 'Cargando...';
+  const { data, error } = await supabaseClient.from('conductores').select('*').order('created_at',{ascending:false});
+  if(error){
+    document.getElementById('error').innerText = 'Error: ' + error.message;
+    return;
+  }
+  document.getElementById('error').innerText = '';
+  document.getElementById('total').innerText = data.length;
+  document.getElementById('activos').innerText = data.filter(c=>c.estado==='activo').length;
+  document.getElementById('susp').innerText = data.filter(c=>c.estado!=='activo').length;
+  document.getElementById('lista').innerHTML = data.map(c=>`
+    <tr>
+      <td>${c.foto_url ? `<img src="${c.foto_url}">` : 'Sin foto'}</td>
+      <td>${c.nombre || ''}</td>
+      <td>${c.celular || ''}</td>
+      <td>${c.placa || ''}</td>
+      <td>${c.estado || ''}</td>
+    </tr>`).join('');
 }
 cargar();
-setInterval(cargar, 30000);
 </script>
 </body>
 </html>
